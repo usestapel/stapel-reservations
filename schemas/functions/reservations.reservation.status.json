@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reservations.reservation.status",
+  "description": "A reservation's state for another service. Output: {status, payment_status, customer_id, seller_id, start, end, amount, currency}; amount is a decimal string or null. Unknown reservation -> LookupError (FunctionLookupError).",
+  "type": "object",
+  "properties": {
+    "reservation_id": {
+      "type": [
+        "string",
+        "integer"
+      ]
+    }
+  },
+  "required": [
+    "reservation_id"
+  ],
+  "additionalProperties": false
+}

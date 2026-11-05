@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bookables",
+  "description": "The resolver contract every bookable type implements under its own Function name (STAPEL_RESERVATIONS['BOOKABLE_TYPES'][type]['resolve'], e.g. listings.purchasables). It is the listings.purchasables contract with one widening: price (and then currency) may be null, which books a free reservation. Input: a keyed batch of bookable keys. Output ($defs.result): {key: item}; an absent key is unknown. price is the price of ONE reservation as a 2-dp decimal string, never a float; max_quantity is ignored (capacity lives on the schedule); seller_id is the provider who may edit the schedule and run the agenda. stapel-reservations validates every reply against $defs.result when STAPEL_COMM['VALIDATE_SCHEMAS'] is on.",
+  "type": "object",
+  "properties": {
+    "keys": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1, "maxLength": 255},
+      "minItems": 1,
+      "maxItems": 100
+    }
+  },
+  "required": ["keys"],
+  "additionalProperties": false,
+  "$defs": {
+    "item": {
+      "type": "object",
+      "properties": {
+        "title": {"type": "string"},
+        "price": {"type": ["string", "null"], "pattern": "^[0-9]{1,10}(\\.[0-9]{1,2})?$"},
+        "currency": {"type": ["string", "null"], "pattern": "^[A-Z]{3}$"},
+        "available": {"type": "boolean"},
+        "max_quantity": {"type": ["integer", "null"], "minimum": 0},
+        "seller_id": {"type": ["string", "null"]},
+        "image": {"type": ["string", "null"]},
+        "url": {"type": ["string", "null"]}
+      },
+      "required": ["title", "price", "currency", "available"],
+      "additionalProperties": true
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/item"}
+    }
+  }
+}

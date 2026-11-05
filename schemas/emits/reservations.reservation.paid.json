@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reservations.reservation.paid",
+  "description": "A payment.completed fact matching the reservation's amount and currency marked it paid. A convenience fact for projections. Key = reservation id.",
+  "type": "object",
+  "properties": {
+    "reservation_id": {
+      "type": "string"
+    },
+    "provider_ref": {
+      "type": "string",
+      "maxLength": 128
+    }
+  },
+  "required": [
+    "reservation_id",
+    "provider_ref"
+  ],
+  "additionalProperties": false
+}

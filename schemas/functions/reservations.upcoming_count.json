@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reservations.upcoming_count",
+  "description": "How many holding (pending or confirmed) reservations that have not ended a user has, per role — a badge for another surface. Output: {as_customer: int, as_provider: int}.",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_id"
+  ],
+  "additionalProperties": false
+}

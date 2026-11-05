@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reservations.reservation.status_changed",
+  "description": "A reservation moved along its lifecycle. actor says who moved it: the customer (cancel inside the window), the provider (the bookable's seller), staff, or the system (completion after the end, or a payment mismatch sending it to needs_review). Key = reservation id.",
+  "type": "object",
+  "properties": {
+    "reservation_id": {
+      "type": "string"
+    },
+    "customer_id": {
+      "type": "string"
+    },
+    "seller_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "from": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "confirmed",
+        "completed",
+        "cancelled_by_customer",
+        "cancelled_by_provider",
+        "no_show",
+        "needs_review"
+      ]
+    },
+    "to": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "confirmed",
+        "completed",
+        "cancelled_by_customer",
+        "cancelled_by_provider",
+        "no_show",
+        "needs_review"
+      ]
+    },
+    "actor": {
+      "type": "string",
+      "enum": [
+        "customer",
+        "provider",
+        "staff",
+        "system"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "reservation_id",
+    "customer_id",
+    "seller_id",
+    "from",
+    "to",
+    "actor"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,184 @@
+[
+  {
+    "id": "reservations.book",
+    "title": "Book a time slot",
+    "title_key": "flow.reservations.book.title",
+    "description": "A visitor opens a bookable (a service listing, a room), sees the free slots computed from its schedule, and books one. The slot is re-counted under a lock on the bookable's schedule, so two customers racing for the last seat end as one reservation and one 'slot full'.",
+    "description_key": "flow.reservations.book.description",
+    "actors": [
+      "Customer with an account (guests when BOOKING_REQUIRES_ACCOUNT is off)"
+    ],
+    "steps": [
+      {
+        "kind": "human",
+        "order": 0,
+        "note": "The customer presses 'Book' on a bookable's page",
+        "note_key": "flow.reservations.book.step.0.note",
+        "ref": ""
+      },
+      {
+        "kind": "http",
+        "order": 1,
+        "note": "See the free slots of the coming days",
+        "note_key": "flow.reservations.book.step.1.note",
+        "ref": "stapel_reservations.views.SlotsView.get",
+        "endpoints": [
+          {
+            "method": "GET",
+            "path": "/reservations/api/v1/bookables/<str:bookable_type>/<str:bookable_key>/slots/"
+          }
+        ]
+      },
+      {
+        "kind": "http",
+        "order": 2,
+        "note": "Submit the slot and contact; idempotent on the client key",
+        "note_key": "flow.reservations.book.step.2.note",
+        "ref": "stapel_reservations.views.ReservationListView.post",
+        "endpoints": [
+          {
+            "method": "POST",
+            "path": "/reservations/api/v1/reservations/"
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "order": 4,
+        "note": "The reservation is announced to the provider side",
+        "note_key": "flow.reservations.book.step.4.note",
+        "ref": "reservations.reservation.booked"
+      },
+      {
+        "kind": "action",
+        "order": 5,
+        "note": "A payment fact marks a priced reservation paid",
+        "note_key": "flow.reservations.book.step.5.note",
+        "ref": "payment.completed"
+      }
+    ]
+  },
+  {
+    "id": "reservations.mine",
+    "title": "Follow my reservations",
+    "title_key": "flow.reservations.mine.title",
+    "description": "The customer pages through their reservations, opens one, and cancels it while the cancellation window is open.",
+    "description_key": "flow.reservations.mine.description",
+    "actors": [
+      "Customer"
+    ],
+    "steps": [
+      {
+        "kind": "http",
+        "order": 1,
+        "note": "Page through my reservations, newest first",
+        "note_key": "flow.reservations.mine.step.1.note",
+        "ref": "stapel_reservations.views.ReservationListView.get",
+        "endpoints": [
+          {
+            "method": "GET",
+            "path": "/reservations/api/v1/reservations/"
+          }
+        ]
+      },
+      {
+        "kind": "http",
+        "order": 2,
+        "note": "Open one reservation",
+        "note_key": "flow.reservations.mine.step.2.note",
+        "ref": "stapel_reservations.views.ReservationDetailView.get",
+        "endpoints": [
+          {
+            "method": "GET",
+            "path": "/reservations/api/v1/reservations/<int:reservation_id>/"
+          }
+        ]
+      },
+      {
+        "kind": "http",
+        "order": 3,
+        "note": "Cancel before the cancellation window closes",
+        "note_key": "flow.reservations.mine.step.3.note",
+        "ref": "stapel_reservations.views.ReservationCancelView.post",
+        "endpoints": [
+          {
+            "method": "POST",
+            "path": "/reservations/api/v1/reservations/<int:reservation_id>/cancel/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reservations.provider",
+    "title": "Run a bookable's agenda",
+    "title_key": "flow.reservations.provider.title",
+    "description": "The provider (the bookable's owner) sets opening hours, capacity and exceptions, works through the agenda, and confirms, cancels or marks a no-show.",
+    "description_key": "flow.reservations.provider.description",
+    "actors": [
+      "Provider",
+      "Staff"
+    ],
+    "steps": [
+      {
+        "kind": "http",
+        "order": 1,
+        "note": "Open the bookable's schedule (the default until saved)",
+        "note_key": "flow.reservations.provider.step.1.note",
+        "ref": "stapel_reservations.views.ScheduleView.get",
+        "endpoints": [
+          {
+            "method": "GET",
+            "path": "/reservations/api/v1/bookables/<str:bookable_type>/<str:bookable_key>/schedule/"
+          }
+        ]
+      },
+      {
+        "kind": "http",
+        "order": 2,
+        "note": "Save opening hours, capacity and exceptions",
+        "note_key": "flow.reservations.provider.step.2.note",
+        "ref": "stapel_reservations.views.ScheduleView.put",
+        "endpoints": [
+          {
+            "method": "PUT",
+            "path": "/reservations/api/v1/bookables/<str:bookable_type>/<str:bookable_key>/schedule/"
+          }
+        ]
+      },
+      {
+        "kind": "http",
+        "order": 3,
+        "note": "Work through the agenda",
+        "note_key": "flow.reservations.provider.step.3.note",
+        "ref": "stapel_reservations.views.AgendaView.get",
+        "endpoints": [
+          {
+            "method": "GET",
+            "path": "/reservations/api/v1/provider/agenda/"
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "order": 4,
+        "note": "Every status move is announced",
+        "note_key": "flow.reservations.provider.step.4.note",
+        "ref": "reservations.reservation.status_changed"
+      },
+      {
+        "kind": "http",
+        "order": 4,
+        "note": "Confirm, cancel or mark a no-show",
+        "note_key": "flow.reservations.provider.step.4.note",
+        "ref": "stapel_reservations.views.ProviderTransitionView.post",
+        "endpoints": [
+          {
+            "method": "POST",
+            "path": "/reservations/api/v1/provider/reservations/<int:reservation_id>/transition/"
+          }
+        ]
+      }
+    ]
+  }
+]

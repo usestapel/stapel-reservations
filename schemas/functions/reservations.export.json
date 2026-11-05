@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reservations.export",
+  "description": "Cursor-paged snapshot of reservations (the source_of_truth shape a composite projects from, e.g. bookings per provider). Output: {rows: [{reservation_id, number, customer_id, seller_id, bookable_type, bookable_key, start, end, status, payment_status, amount, currency, booked_at, seq}], cursor: str|null, total: int}. No contact fields.",
+  "type": "object",
+  "properties": {
+    "cursor": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+    }
+  },
+  "additionalProperties": false
+}

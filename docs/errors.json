@@ -1,0 +1,543 @@
+[
+  {
+    "code": "error.400.bad_request",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "Bad request",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.bookable_type_unknown",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "Unknown bookable type",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.400.bookable_unknown",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "This item cannot be booked",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.400.captcha_invalid",
+    "status": 400,
+    "params": [],
+    "remediation": "retry",
+    "en": "Captcha verification failed. Please try again.",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.captcha_required",
+    "status": 400,
+    "params": [],
+    "remediation": "retry",
+    "en": "Captcha token is required.",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.expected_list",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "Expected a list of items",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.field.blank",
+    "status": 400,
+    "params": [
+      "field"
+    ],
+    "remediation": "fix_input",
+    "en": "{field} may not be blank",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.field.does_not_exist",
+    "status": 400,
+    "params": [
+      "field"
+    ],
+    "remediation": "fix_input",
+    "en": "{field} does not exist",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.field.invalid",
+    "status": 400,
+    "params": [
+      "field"
+    ],
+    "remediation": "fix_input",
+    "en": "{field} is invalid",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.field.invalid_choice",
+    "status": 400,
+    "params": [
+      "field"
+    ],
+    "remediation": "fix_input",
+    "en": "{field} is not a valid choice",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.field.max_length",
+    "status": 400,
+    "params": [
+      "field",
+      "max_length"
+    ],
+    "remediation": "fix_input",
+    "en": "{field} must be at most {max_length} characters",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.field.max_value",
+    "status": 400,
+    "params": [
+      "field",
+      "max_value"
+    ],
+    "remediation": "fix_input",
+    "en": "{field} must be at most {max_value}",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.field.min_length",
+    "status": 400,
+    "params": [
+      "field",
+      "min_length"
+    ],
+    "remediation": "fix_input",
+    "en": "{field} must be at least {min_length} characters",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.field.min_value",
+    "status": 400,
+    "params": [
+      "field",
+      "min_value"
+    ],
+    "remediation": "fix_input",
+    "en": "{field} must be at least {min_value}",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.field.null",
+    "status": 400,
+    "params": [
+      "field"
+    ],
+    "remediation": "fix_input",
+    "en": "{field} may not be null",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.field.required",
+    "status": 400,
+    "params": [
+      "field"
+    ],
+    "remediation": "fix_input",
+    "en": "{field} is required",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.field.unique",
+    "status": 400,
+    "params": [
+      "field"
+    ],
+    "remediation": "fix_input",
+    "en": "{field} must be unique",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.invalid_ad_id",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "Invalid advertisement ID",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.range_exceeds_horizon",
+    "status": 400,
+    "params": [
+      "horizon_days"
+    ],
+    "remediation": "fix_input",
+    "en": "Bookings open at most {horizon_days} days ahead",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.400.schedule_exception_duplicate",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "Each date may have only one exception",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.400.schedule_invalid_timezone",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "Unknown time zone",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.400.schedule_rules_overlap",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "Opening hours on one day overlap",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.400.schedule_window_invalid",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "A time window must end after it starts",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.400.slot_range_invalid",
+    "status": 400,
+    "params": [
+      "max_days"
+    ],
+    "remediation": "fix_input",
+    "en": "The requested period is invalid or longer than {max_days} days",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.400.start_in_past",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "This time has already passed",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.400.start_not_on_grid",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "This time is not one of the offered slots",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.400.validation_error",
+    "status": 400,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "Validation error",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.verification_failed",
+    "status": 400,
+    "params": [],
+    "remediation": "verify",
+    "en": "Verification failed",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.400.verification_invalid_factor",
+    "status": 400,
+    "params": [],
+    "remediation": "verify",
+    "en": "This verification factor is not available",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.401.unauthorized",
+    "status": 401,
+    "params": [],
+    "remediation": "reauthenticate",
+    "en": "Authentication required",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.402.payment_required",
+    "status": 402,
+    "params": [],
+    "remediation": "retry",
+    "en": "Payment required",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.403.booking_requires_account",
+    "status": 403,
+    "params": [],
+    "remediation": "reauthenticate",
+    "en": "Sign in to book",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.403.forbidden",
+    "status": 403,
+    "params": [],
+    "remediation": "retry",
+    "en": "You do not have permission to perform this action",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.403.network_blocked",
+    "status": 403,
+    "params": [],
+    "remediation": "contact_support",
+    "en": "Requests from this network are not allowed",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.403.provider_requires_account",
+    "status": 403,
+    "params": [],
+    "remediation": "reauthenticate",
+    "en": "Sign in to manage bookings",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.403.verification_enrollment_required",
+    "status": 403,
+    "params": [],
+    "remediation": "verify",
+    "en": "Verification factor enrollment required",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.403.verification_required",
+    "status": 403,
+    "params": [],
+    "remediation": "verify",
+    "en": "Additional verification required",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.404.ad_not_found",
+    "status": 404,
+    "params": [],
+    "remediation": "retry",
+    "en": "Listing not found",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.404.bookable_not_found",
+    "status": 404,
+    "params": [],
+    "remediation": "retry",
+    "en": "Not found",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.404.not_found",
+    "status": 404,
+    "params": [],
+    "remediation": "retry",
+    "en": "Requested resource not found",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.404.reservation_not_found",
+    "status": 404,
+    "params": [],
+    "remediation": "retry",
+    "en": "Reservation not found",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.404.verification_challenge_not_found",
+    "status": 404,
+    "params": [],
+    "remediation": "verify",
+    "en": "Verification challenge not found or expired",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.405.method_not_allowed",
+    "status": 405,
+    "params": [],
+    "remediation": "retry",
+    "en": "Method not allowed",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.406.not_acceptable",
+    "status": 406,
+    "params": [],
+    "remediation": "retry",
+    "en": "Not acceptable",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.408.request_timeout",
+    "status": 408,
+    "params": [],
+    "remediation": "retry",
+    "en": "Request timeout",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.409.bookable_unavailable",
+    "status": 409,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "This item is not available for booking",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.409.cancellation_window_closed",
+    "status": 409,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "It is too late to cancel this reservation",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.409.conflict",
+    "status": 409,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "Resource already exists",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.409.reservation_transition_invalid",
+    "status": 409,
+    "params": [
+      "from",
+      "to"
+    ],
+    "remediation": "fix_input",
+    "en": "The reservation cannot move from {from} to {to}",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.409.slot_full",
+    "status": 409,
+    "params": [],
+    "remediation": "retry",
+    "en": "This slot has just been taken; pick another time",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.409.slot_not_offered",
+    "status": 409,
+    "params": [],
+    "remediation": "fix_input",
+    "en": "This slot is not open for booking",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.410.gone",
+    "status": 410,
+    "params": [],
+    "remediation": "retry",
+    "en": "Resource has been permanently removed",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.413.payload_too_large",
+    "status": 413,
+    "params": [],
+    "remediation": "retry",
+    "en": "Request body is too large",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.415.unsupported_media_type",
+    "status": 415,
+    "params": [],
+    "remediation": "retry",
+    "en": "Unsupported media type",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.422.unprocessable_entity",
+    "status": 422,
+    "params": [],
+    "remediation": "wait_and_retry",
+    "en": "Unprocessable entity",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.423.locked",
+    "status": 423,
+    "params": [],
+    "remediation": "wait_and_retry",
+    "en": "Resource is locked",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.423.verification_locked",
+    "status": 423,
+    "params": [],
+    "remediation": "wait_and_retry",
+    "en": "Too many failed attempts — verification locked",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.429.rate_limit",
+    "status": 429,
+    "params": [
+      "retry_after_minutes"
+    ],
+    "remediation": "wait_and_retry",
+    "en": "Too many attempts. Try again in {retry_after_minutes} minutes.",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.429.too_many_active_reservations",
+    "status": 429,
+    "params": [
+      "max"
+    ],
+    "remediation": "wait_and_retry",
+    "en": "You have too many active reservations (at most {max})",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.429.too_many_requests",
+    "status": 429,
+    "params": [],
+    "remediation": "wait_and_retry",
+    "en": "Too many requests. Please try again later.",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.500.internal",
+    "status": 500,
+    "params": [],
+    "remediation": "contact_support",
+    "en": "Something went wrong",
+    "owner": "stapel_core"
+  },
+  {
+    "code": "error.503.bookable_unavailable",
+    "status": 503,
+    "params": [],
+    "remediation": "wait_and_retry",
+    "en": "Booking details are temporarily unavailable; try again shortly",
+    "owner": "stapel_reservations"
+  },
+  {
+    "code": "error.503.mandate_unavailable",
+    "status": 503,
+    "params": [],
+    "remediation": "retry",
+    "en": "Cannot verify workspace mandate right now",
+    "owner": "stapel_core"
+  }
+]

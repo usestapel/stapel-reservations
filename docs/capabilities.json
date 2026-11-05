@@ -1,0 +1,211 @@
+{
+  "module": "stapel-reservations",
+  "version": "0.1.0",
+  "provides": "Schedules, free slots and reservations over opaque bookables. A host registers what can be booked (bookable_type -> a keyed-batch resolver Function answering title, price, currency, availability and the provider's seller_id — the listings.purchasables contract, so a service listing is bookable with no change to listings). Each bookable has a schedule of weekly rules in a named time zone, dated exceptions, duration, capacity, lead time, horizon and a cancellation window; until its provider saves one it offers DEFAULT_SCHEDULE. Free slots are computed on read with zero comm calls. A booking is idempotent on a client key and re-counts the slot under a lock on the schedule row, so two customers racing for the last seat end as one reservation and one slot_full. Reservations follow a table FSM (auto- or manual confirmation, customer cancel inside the window, provider confirm/cancel/no-show, completion by beat); payment is a provider seam (none, mock) whose outcome arrives as the payment.completed fact.",
+  "axes": [
+    {
+      "key": "DEFAULT_SCHEDULE_ENABLED",
+      "kind": "bool",
+      "default": true,
+      "group": "reservations.schedule",
+      "gates": {
+        "operations": [],
+        "co_gates": [],
+        "behavior": "true: GET slots/ answers the default grid for a bookable without a schedule; false: it answers an empty slot list and a booking is error.409.slot_not_offered."
+      },
+      "curated": {
+        "summary": "true (default): every bookable offers DEFAULT_SCHEDULE (weekdays 09:00-18:00 UTC, one-hour slots) until its provider saves a schedule, so a fresh booking site works on day one. false: nothing is offered until a schedule is saved. Values: true, false.",
+        "business_label": "Bookable before hours are set"
+      }
+    },
+    {
+      "key": "AUTO_CONFIRM",
+      "kind": "bool",
+      "default": true,
+      "group": "reservations.booking",
+      "gates": {
+        "operations": [],
+        "co_gates": [],
+        "behavior": "true: a new reservation is confirmed and pending is unreachable; false: it starts pending and the provider moves it to confirmed or cancelled_by_provider."
+      },
+      "curated": {
+        "summary": "true (default): a booking is confirmed at once. false: it waits as pending until the provider confirms it from the agenda (it still holds the slot). Values: true, false.",
+        "business_label": "Confirm bookings by hand"
+      }
+    },
+    {
+      "key": "BOOKING_REQUIRES_ACCOUNT",
+      "kind": "bool",
+      "default": true,
+      "group": "reservations.booking",
+      "gates": {
+        "operations": [],
+        "co_gates": [],
+        "behavior": "true: POST reservations/ answers error.403.booking_requires_account to a guest session; false: guests book like anyone else."
+      },
+      "curated": {
+        "summary": "Whether a customer must have an account to book. true (default): a guest sees the free slots but is asked to sign in to book. false: guests can book too. Values: true, false.",
+        "business_label": "Guest booking"
+      }
+    },
+    {
+      "key": "PAYMENT",
+      "kind": "enum",
+      "default": "none",
+      "group": "reservations.payment",
+      "gates": {
+        "operations": [],
+        "co_gates": [],
+        "behavior": "none: payment_status stays unpaid; mock: payment.completed is emitted in the booking transaction and the consumer marks the reservation paid (system check E002 outside the prototype posture stage)."
+      },
+      "curated": {
+        "summary": "none (default): priced reservations stay unpaid (paid on site). mock: every priced reservation is marked paid at once with no money moving, for prototypes only. A real payment provider registers its own name. Values: none, mock.",
+        "business_label": "How bookings are paid"
+      }
+    }
+  ],
+  "extension_points": [
+    {
+      "name": "BOOKABLE_TYPES",
+      "kind": "merge_registry",
+      "summary": "What can be booked. {type_name: {'resolve': '<comm function>'}} merged over the empty built-ins; None removes a type. The resolver is one keyed batch for every type ({keys} -> {key: {title, price, currency, available, max_quantity, seller_id, image, url}}); price null books a free reservation. A custom app registers its bookable in about twenty lines and reservations never imports its model."
+    },
+    {
+      "name": "DEFAULT_SCHEDULE",
+      "kind": "setting",
+      "summary": "The schedule every bookable offers until its provider saves one (time zone, duration, step, capacity, lead time, horizon, cancellation window, weekly rules; the PUT schedule/ body shape). Validated at boot (check E005)."
+    },
+    {
+      "name": "PAYMENT",
+      "kind": "strategy",
+      "summary": "How a priced reservation is paid: a short name from the payment registry (none, mock, plus register_payment_provider names) or a dotted path. The provider starts a payment inside the booking transaction; the outcome always arrives as payment.completed, which is the only path that marks a reservation paid."
+    },
+    {
+      "name": "AMOUNT_BASE_CONVERTER",
+      "kind": "strategy",
+      "summary": "Dotted path (amount, currency, base) -> Decimal | None computing Reservation.amount_base for reporting. Default asks currencies.convert by name; no answer stores NULL, never a guess."
+    },
+    {
+      "name": "STAPEL_RESERVATIONS_RESERVATION_PRESENTER / STAPEL_RESERVATIONS_SCHEDULE_PRESENTER / STAPEL_RESERVATIONS_SLOTS_PRESENTER",
+      "kind": "presenter",
+      "summary": "Swap keys (STAPEL_SWAP) for the reservation, schedule and slots response presenters, so a host changes what the API shows without forking a view."
+    },
+    {
+      "name": "reservations.reservation.booked",
+      "kind": "comm_event",
+      "summary": "A slot was booked: reservation, customer, provider, bookable, start/end, amount, status — never contact fields — so a calendar can mirror it and a provider can be told."
+    },
+    {
+      "name": "reservations.reservation.status_changed",
+      "kind": "comm_event",
+      "summary": "Every lifecycle move, with the actor (customer, provider, staff, system) and an optional reason."
+    },
+    {
+      "name": "payment.completed",
+      "kind": "comm_event",
+      "summary": "Consumed: reference_type 'reservation' marks the reservation paid when amount and currency match, and sends it to needs_review when they do not."
+    }
+  ],
+  "surface": [
+    {
+      "name": "active_provider",
+      "kind": "factory",
+      "path": "stapel_reservations.payment.active_provider",
+      "intent": "The provider this deployment runs (reservations_settings.PAYMENT)."
+    },
+    {
+      "name": "payment_names",
+      "kind": "predicate",
+      "path": "stapel_reservations.payment.payment_names",
+      "intent": "The short names PAYMENT accepts; also the environment vocabulary."
+    },
+    {
+      "name": "register_payment_provider",
+      "kind": "factory",
+      "path": "stapel_reservations.payment.register_payment_provider",
+      "intent": "Register a payment provider under a short name PAYMENT (and the environment) may then choose. The provider starts a payment in the booking transaction; the outcome still arrives as payment.completed."
+    },
+    {
+      "name": "reset_payment_providers",
+      "kind": "factory",
+      "path": "stapel_reservations.payment.reset_payment_providers",
+      "intent": "Drop registered providers — a test lever."
+    },
+    {
+      "name": "resolve_payment",
+      "kind": "factory",
+      "path": "stapel_reservations.payment.resolve_payment",
+      "intent": "Turn a PAYMENT value (short name or dotted path) into a provider; the AppSettings resolver for the key."
+    },
+    {
+      "name": "get_bookable_types",
+      "kind": "predicate",
+      "path": "stapel_reservations.registry.get_bookable_types",
+      "intent": "The effective registry (built-ins <- settings <- runtime). Ask it instead of reading the setting, which misses runtime registrations."
+    },
+    {
+      "name": "is_registered",
+      "kind": "predicate",
+      "path": "stapel_reservations.registry.is_registered",
+      "intent": "Is a bookable type registered with a resolver? The slot and schedule reads answer error.400.bookable_type_unknown when not."
+    },
+    {
+      "name": "register_bookable_type",
+      "kind": "factory",
+      "path": "stapel_reservations.registry.register_bookable_type",
+      "intent": "Declare a bookable type and its resolver Function from an AppConfig.ready() (or a test). The registry ships empty; this and STAPEL_RESERVATIONS['BOOKABLE_TYPES'] are the only two ways in, and both replace hand-building a booking model for a custom resource. entry=None removes a type a lower layer provided."
+    },
+    {
+      "name": "reset_bookable_types",
+      "kind": "factory",
+      "path": "stapel_reservations.registry.reset_bookable_types",
+      "intent": "Drop runtime registrations, leaving settings untouched — a test lever. Product code calling it is undoing a registration that belongs in settings."
+    },
+    {
+      "name": "resolve",
+      "kind": "gate_function",
+      "path": "stapel_reservations.registry.resolve",
+      "intent": "Resolve keys of one type in one call through the transport, validated against the bookables contract. Raises ResolverUnavailable instead of guessing; reservations answers 503 on it."
+    },
+    {
+      "name": "resolve_one",
+      "kind": "gate_function",
+      "path": "stapel_reservations.registry.resolve_one",
+      "intent": "resolve() for a single key; None when the resolver does not know it."
+    },
+    {
+      "name": "resolver_name",
+      "kind": "predicate",
+      "path": "stapel_reservations.registry.resolver_name",
+      "intent": "The comm Function name that resolves a type, or UnknownBookableType."
+    }
+  ],
+  "operations_total": 9,
+  "requires": [
+    {
+      "module": "stapel-core",
+      "optional": false,
+      "reason": "comm bus (reservations.* emits, resolver and status Functions, user.merged and payment.completed consumers), AnchorPagination, GDPR owner protocol, posture stage, AppSettings"
+    },
+    {
+      "module": "stapel-auth",
+      "optional": true,
+      "reason": "reservations are keyed on request.user, and a guest is a stapel-auth anonymous account; user.merged moves a guest's reservations to the account on sign-in"
+    },
+    {
+      "module": "stapel-listings",
+      "optional": true,
+      "reason": "answers listings.purchasables, the resolver of the 'listing' bookable type the stapel-booking preset registers"
+    },
+    {
+      "module": "stapel-notifications",
+      "optional": true,
+      "reason": "delivers reservations.booked, reservations.status_changed, reservations.reminder and reservations.new_for_provider"
+    },
+    {
+      "module": "stapel-currencies",
+      "optional": true,
+      "reason": "currencies.convert fills Reservation.amount_base for reporting; without it amount_base stays NULL"
+    }
+  ]
+}
