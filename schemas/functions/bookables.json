@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "bookables",
-  "description": "The resolver contract every bookable type implements under its own Function name (STAPEL_RESERVATIONS['BOOKABLE_TYPES'][type]['resolve'], e.g. listings.purchasables). It is the listings.purchasables contract with one widening: price (and then currency) may be null, which books a free reservation. Input: a keyed batch of bookable keys. Output ($defs.result): {key: item}; an absent key is unknown. price is the price of ONE reservation as a 2-dp decimal string, never a float; max_quantity is ignored (capacity lives on the schedule); seller_id is the provider who may edit the schedule and run the agenda. stapel-reservations validates every reply against $defs.result when STAPEL_COMM['VALIDATE_SCHEMAS'] is on.",
+  "description": "The resolver contract every bookable type implements under its own Function name (STAPEL_RESERVATIONS['BOOKABLE_TYPES'][type]['resolve'], e.g. listings.bookables). It is the listings.purchasables contract with one widening: price (and then currency) may be null, which books a free reservation. Input: a keyed batch of bookable keys. Output ($defs.result): {key: item}; an absent key is unknown. price is the price of ONE reservation as a 2-dp decimal string, never a float; max_quantity is ignored (capacity lives on the schedule); seller_id is the provider who may edit the schedule and run the agenda. stapel-reservations validates every reply against $defs.result when STAPEL_COMM['VALIDATE_SCHEMAS'] is on.",
   "type": "object",
   "properties": {
     "keys": {

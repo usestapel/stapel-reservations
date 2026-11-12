@@ -28,7 +28,7 @@ def check_bookable_types(app_configs, **kwargs):
         return [checks.Error(
             "STAPEL_RESERVATIONS['BOOKABLE_TYPES'] is empty: nothing can be booked.",
             hint="Register a type, e.g. {'listing': {'resolve': "
-                 "'listings.purchasables'}} (the stapel-booking preset does this), "
+                 "'listings.bookables'}} (the stapel-booking preset does this), "
                  "or register_bookable_type() from your AppConfig.ready().",
             id="stapel_reservations.E001",
         )]

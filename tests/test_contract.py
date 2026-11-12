@@ -125,3 +125,14 @@ def test_slots_declare_the_range():
 def test_flows_document_the_booking():
     flows = {f["id"] for f in json.loads((DOCS / "flows.json").read_text())}
     assert {"reservations.book", "reservations.mine", "reservations.provider"} <= flows
+
+
+def test_capacity_axis_tracks_the_default_schedule():
+    """Studio resolves "N per slot" to STAPEL_RESERVATIONS.DEFAULT_SCHEDULE.capacity
+    only while the axis exists and its default is the shipped schedule's."""
+    from stapel_reservations.conf import DEFAULT_SCHEDULE_VALUE
+
+    caps = json.loads((DOCS / "capabilities.json").read_text())
+    axis = next(a for a in caps["axes"] if a["key"] == "DEFAULT_SCHEDULE.capacity")
+    assert axis["default"] == DEFAULT_SCHEDULE_VALUE["capacity"]
+    assert axis["group"] == "reservations.schedule"

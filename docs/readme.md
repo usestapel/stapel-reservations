@@ -18,7 +18,7 @@ INSTALLED_APPS = [
 
 STAPEL_RESERVATIONS = {
     "BOOKABLE_TYPES": {
-        "listing": {"resolve": "listings.purchasables"},  # stapel-booking preset default
+        "listing": {"resolve": "listings.bookables"},  # stapel-booking preset default
     },
 }
 

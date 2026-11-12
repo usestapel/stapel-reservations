@@ -27,7 +27,7 @@ pip install stapel-reservations
 | Version | `0.1.0` |
 | Python | `>=3.11` (3.11, 3.12, 3.13, 3.14) |
 | HTTP operations | 9 |
-| Config axes | 4 |
+| Config axes | 5 |
 | Usage surface | 12 |
 | Extension points | 8 |
 | Error codes | 63 |
@@ -58,7 +58,7 @@ INSTALLED_APPS = [
 
 STAPEL_RESERVATIONS = {
     "BOOKABLE_TYPES": {
-        "listing": {"resolve": "listings.purchasables"},  # stapel-booking preset default
+        "listing": {"resolve": "listings.bookables"},  # stapel-booking preset default
     },
 }
 

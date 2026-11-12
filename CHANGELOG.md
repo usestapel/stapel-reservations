@@ -6,6 +6,17 @@ Pre-1.0 semver: **minor = breaking**, patch = compatible.
 
 ## [Unreleased]
 
+### Added
+- `DEFAULT_SCHEDULE.capacity` is a capabilities axis ("Places per slot",
+  group `reservations.schedule`), so a requirement such as "twelve people per
+  class" resolves to a setting: `{"DEFAULT_SCHEDULE": {"capacity": 12}}`,
+  merged over the built-in schedule.
+
+### Changed
+- The `listing` resolver named in examples, the E001 hint and the listings
+  requirement is `listings.bookables` (stapel-listings 0.29), which also
+  answers unpriced listings; the contract is unchanged.
+
 ## [0.1.0]
 
 First release: schedules, slots and reservations over opaque bookables

@@ -5,7 +5,7 @@
 - ``reservations.export`` — cursor snapshot (``source_of_truth`` shape).
 
 The bookable resolvers are NOT provided here: each type's owner provides
-its own (``listings.purchasables``, ``<app>.bookables``) against the
+its own (``listings.bookables``, ``<app>.bookables``) against the
 contract in ``schemas/functions/bookables.json``.
 """
 from stapel_core.comm import function

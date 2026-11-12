@@ -5,7 +5,7 @@ composite's preset) registers each type with the comm Function that
 resolves it::
 
     STAPEL_RESERVATIONS = {"BOOKABLE_TYPES": {
-        "listing": {"resolve": "listings.purchasables"},
+        "listing": {"resolve": "listings.bookables"},
         "room":    {"resolve": "hotel.bookables"},
     }}
 

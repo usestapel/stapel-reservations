@@ -16,7 +16,7 @@
     {
       "module": "stapel-listings",
       "optional": true,
-      "reason": "answers listings.purchasables, the resolver of the 'listing' bookable type the stapel-booking preset registers"
+      "reason": "answers listings.bookables (0.29+, unpriced listings included), the resolver of the 'listing' bookable type the stapel-booking preset registers"
     },
     {
       "module": "stapel-notifications",
@@ -86,6 +86,11 @@
       "business_label": "Bookable before hours are set",
       "summary": "true (default): every bookable offers DEFAULT_SCHEDULE (weekdays 09:00-18:00 UTC, one-hour slots) until its provider saves a schedule, so a fresh booking site works on day one. false: nothing is offered until a schedule is saved. Values: true, false.",
       "behavior": "true: GET slots/ answers the default grid for a bookable without a schedule; false: it answers an empty slot list and a booking is error.409.slot_not_offered."
+    },
+    "DEFAULT_SCHEDULE.capacity": {
+      "business_label": "Places per slot",
+      "summary": "How many customers one slot takes before it is full, for every bookable that has not saved its own schedule: 1 (default) is a one-to-one appointment, 12 is a class of twelve. Set as STAPEL_RESERVATIONS = {\"DEFAULT_SCHEDULE\": {\"capacity\": n}}; the rest of the default schedule is kept. Values: 1-1000.",
+      "behavior": "GET slots/ reports this capacity and the places left on each slot; the booking that would exceed it answers error.409.slot_full. A provider's saved schedule carries its own capacity."
     },
     "PAYMENT": {
       "business_label": "How bookings are paid",

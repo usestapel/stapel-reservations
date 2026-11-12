@@ -64,6 +64,14 @@ class TestShape:
     def test_malformed_instant_is_400(self, api_client):
         assert api_client.get(slots_url("r1"), {"start": "tomorrow"}).status_code == 400
 
+    def test_capacity_axis_is_a_partial_default_schedule(self, api_client, settings):
+        """The DEFAULT_SCHEDULE.capacity axis is set as a one-key dict: the
+        capacity changes and the rest of the built-in schedule stays."""
+        settings.STAPEL_RESERVATIONS = {**settings.STAPEL_RESERVATIONS, "DEFAULT_SCHEDULE": {"capacity": 12}}
+        body = api_client.get(slots_url("r1"), day_range(weekday_ahead())).json()
+        assert body["duration_minutes"] == 60 and len(body["slots"]) == 9
+        assert all(s["capacity"] == 12 and s["available"] == 12 for s in body["slots"])
+
     def test_default_disabled_offers_nothing(self, api_client, settings):
         settings.STAPEL_RESERVATIONS = {**settings.STAPEL_RESERVATIONS, "DEFAULT_SCHEDULE_ENABLED": False}
         body = api_client.get(slots_url("r1"), day_range(weekday_ahead())).json()

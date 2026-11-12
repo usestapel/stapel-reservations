@@ -62,6 +62,21 @@
         "summary": "none (default): priced reservations stay unpaid (paid on site). mock: every priced reservation is marked paid at once with no money moving, for prototypes only. A real payment provider registers its own name. Values: none, mock.",
         "business_label": "How bookings are paid"
       }
+    },
+    {
+      "key": "DEFAULT_SCHEDULE.capacity",
+      "kind": "enum",
+      "default": 1,
+      "group": "reservations.schedule",
+      "gates": {
+        "operations": [],
+        "co_gates": [],
+        "behavior": "GET slots/ reports this capacity and the places left on each slot; the booking that would exceed it answers error.409.slot_full. A provider's saved schedule carries its own capacity."
+      },
+      "curated": {
+        "summary": "How many customers one slot takes before it is full, for every bookable that has not saved its own schedule: 1 (default) is a one-to-one appointment, 12 is a class of twelve. Set as STAPEL_RESERVATIONS = {\"DEFAULT_SCHEDULE\": {\"capacity\": n}}; the rest of the default schedule is kept. Values: 1-1000.",
+        "business_label": "Places per slot"
+      }
     }
   ],
   "extension_points": [
@@ -195,7 +210,7 @@
     {
       "module": "stapel-listings",
       "optional": true,
-      "reason": "answers listings.purchasables, the resolver of the 'listing' bookable type the stapel-booking preset registers"
+      "reason": "answers listings.bookables (0.29+, unpriced listings included), the resolver of the 'listing' bookable type the stapel-booking preset registers"
     },
     {
       "module": "stapel-notifications",
