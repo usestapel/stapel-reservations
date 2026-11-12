@@ -74,7 +74,9 @@ register_bookable_type("room", {"resolve": "hotel.bookables"})
   hour after the end, `needs_review` when a payment does not match. The
   customer's history and the provider's agenda are anchor-paginated.
 - **Payment** — a provider seam: `none` (pay on site) or `mock` (prototype
-  posture only). The outcome always arrives as `payment.completed`, the one
-  path that marks a reservation paid.
+  posture only). The outcome arrives as `reservations.payment.completed`
+  (what providers registered here emit; the mock marks it `simulated`) or
+  as the payment module's `payment.completed`, the one path that marks a
+  reservation paid. Reservations never emits `payment.completed`.
 - **GDPR** — erasure deletes the person's schedules and pseudonymizes them
   on reservations; amounts and times stay.

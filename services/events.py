@@ -18,6 +18,11 @@ logger = logging.getLogger(__name__)
 EVENT_BOOKED = "reservations.reservation.booked"
 EVENT_STATUS_CHANGED = "reservations.reservation.status_changed"
 EVENT_PAID = "reservations.reservation.paid"
+#: A payment for a reservation completed — emitted by the PAYMENT providers
+#: registered here. ``payment.completed`` (stapel-billing's) is only read.
+EVENT_PAYMENT_COMPLETED = "reservations.payment.completed"
+#: The payment module's fact reservations consumes and never emits.
+EVENT_FOREIGN_PAYMENT_COMPLETED = "payment.completed"
 SIGNAL_CHANGED = "reservations.changed"
 
 NOTIFY_BOOKED = "reservations.booked"
@@ -39,6 +44,27 @@ def booked_payload(reservation) -> dict:
         "currency": reservation.currency or None,
         "status": reservation.status,
     }
+
+
+def fact_user_id(user_id) -> str | None:
+    """``user_id`` on a payment fact: null when it names a guest account.
+
+    A guest id addresses nobody (no receipt, no account page), so a fact that
+    may reach a payer carries null for it. An id that no longer resolves
+    (erased, another service's user table) is passed through as stored.
+    """
+    if not user_id:
+        return None
+    from django.contrib.auth import get_user_model
+    from django.core.exceptions import ValidationError
+
+    try:
+        user = get_user_model().objects.filter(pk=user_id).first()
+    except (ValueError, TypeError, ValidationError):
+        return str(user_id)
+    if user is not None and getattr(user, "is_anonymous", False):
+        return None
+    return str(user_id)
 
 
 def status_changed_payload(reservation, from_status: str, actor: str, reason: str = "") -> dict:

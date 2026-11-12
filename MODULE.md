@@ -58,7 +58,20 @@ Asked on booking and on schedule save only.
 
 `register_payment_provider(name, factory)`; `start(reservation, emit)` runs
 inside the booking transaction (never for a free reservation). `paid` is set
-only by the `payment.completed` consumer (`actions.py`).
+only by the payment consumer (`actions.py`), which reads two facts with one
+handler:
+
+- `reservations.payment.completed` — reservations' own fact
+  (`schemas/emits/`). A provider registered here emits it, built by
+  `payment.payment_completed_payload(reservation, provider_ref=…, simulated=…)`;
+  `user_id` is the customer, null for a guest account, `simulated` is true
+  when no money moved (the mock). Amount and currency must equal the
+  reservation's, otherwise it goes to `needs_review`.
+- `payment.completed` — **owned by the payment module (stapel-billing)**,
+  only read here, and only when it carries `reference_type == "reservation"`
+  (billing ask B1). Reservations never emits it. A host provider that emits
+  `payment.completed` for a reservation is deprecated since 0.2.0: next to
+  billing that name is validated against billing's schema and refused.
 
 ### Serializer seams and presenters (`views.py`, `presenters.py`)
 
@@ -82,8 +95,10 @@ Views inherit `StapelAPIView`. Presentation swaps via `STAPEL_SWAP`
 | Action (emits) | `reservations.reservation.booked` | `{reservation_id, customer_id, seller_id, bookable_type, bookable_key, start, end, amount, currency, status}` | `schemas/emits/` |
 | Action (emits) | `reservations.reservation.status_changed` | `{reservation_id, customer_id, seller_id, from, to, actor, reason?}` | `schemas/emits/` |
 | Action (emits) | `reservations.reservation.paid` | `{reservation_id, provider_ref}` | `schemas/emits/` |
-| Action (consumes) | `user.merged` | re-parents customer, seller, schedule owner | `schemas/consumes/` |
-| Action (consumes) | `payment.completed` | `reference_type == "reservation"` | `schemas/consumes/` |
+| Action (emits) | `reservations.payment.completed` | `{reference_type: "reservation", reference_key, amount, currency, provider_ref, user_id \| null, simulated}` | `schemas/emits/` |
+| Action (consumes) | `user.merged` | re-parents customer, seller, schedule owner | `schemas/consumes/` (documentation; never registered) |
+| Action (consumes) | `reservations.payment.completed` | own fact (above) | `schemas/emits/` |
+| Action (consumes) | `payment.completed` (billing's) | reads `{reference_type: "reservation", reference_key, amount, currency, provider_ref}`, ignores anything else | `schemas/consumes/` (documentation; never registered) |
 | Action (consumes) | `user.deleted`, `gdpr.erasure.requested` | via `register_gdpr_owner("reservations", ["account"], …)` | core |
 | Function (provides) | `reservations.reservation.status` | `{reservation_id}` → status, payment, ids, times, amount | `schemas/functions/` |
 | Function (provides) | `reservations.upcoming_count` | `{user_id}` → `{as_customer, as_provider}` | `schemas/functions/` |
@@ -117,5 +132,8 @@ regardless of the host's `TIME_ZONE`.
 - **Never call the resolver on a read path** (slots, schedule, lists).
 - **Never count holders outside the schedule-row lock** when writing.
 - **Never store slots.**
+- **Never emit a fact another module owns, and never pass `schema=` to
+  `on_action` for one**: the owner's `schemas/emits/` file is the contract
+  (`tests/test_fact_schemas.py`, `tests/test_billing_seam.py`).
 - **Never set `status`/`payment_status` directly**; go through
   `services.reservations.transition` / the payment consumer.

@@ -1,7 +1,7 @@
 {
   "_comment": "Hand-curated layer of docs/capabilities.json. The emitter (stapel_reservations/_capabilities.py) merges this over the derived axes; an axis in conf.py DEFAULTS marked as an axis but missing here (or vice versa) is a loud emission error. surface_roots + surface are the usage layer: every public function of the selected modules carries an intent line here.",
   "maturity": "alpha",
-  "provides": "Schedules, free slots and reservations over opaque bookables. A host registers what can be booked (bookable_type -> a keyed-batch resolver Function answering title, price, currency, availability and the provider's seller_id — the listings.purchasables contract, so a service listing is bookable with no change to listings). Each bookable has a schedule of weekly rules in a named time zone, dated exceptions, duration, capacity, lead time, horizon and a cancellation window; until its provider saves one it offers DEFAULT_SCHEDULE. Free slots are computed on read with zero comm calls. A booking is idempotent on a client key and re-counts the slot under a lock on the schedule row, so two customers racing for the last seat end as one reservation and one slot_full. Reservations follow a table FSM (auto- or manual confirmation, customer cancel inside the window, provider confirm/cancel/no-show, completion by beat); payment is a provider seam (none, mock) whose outcome arrives as the payment.completed fact.",
+  "provides": "Schedules, free slots and reservations over opaque bookables. A host registers what can be booked (bookable_type -> a keyed-batch resolver Function answering title, price, currency, availability and the provider's seller_id — the listings.purchasables contract, so a service listing is bookable with no change to listings). Each bookable has a schedule of weekly rules in a named time zone, dated exceptions, duration, capacity, lead time, horizon and a cancellation window; until its provider saves one it offers DEFAULT_SCHEDULE. Free slots are computed on read with zero comm calls. A booking is idempotent on a client key and re-counts the slot under a lock on the schedule row, so two customers racing for the last seat end as one reservation and one slot_full. Reservations follow a table FSM (auto- or manual confirmation, customer cancel inside the window, provider confirm/cancel/no-show, completion by beat); payment is a provider seam (none, mock) whose outcome arrives as the reservations.payment.completed fact (or the payment module's payment.completed).",
   "requires": [
     {
       "module": "stapel-core",
@@ -43,7 +43,7 @@
     {
       "name": "PAYMENT",
       "kind": "strategy",
-      "summary": "How a priced reservation is paid: a short name from the payment registry (none, mock, plus register_payment_provider names) or a dotted path. The provider starts a payment inside the booking transaction; the outcome always arrives as payment.completed, which is the only path that marks a reservation paid."
+      "summary": "How a priced reservation is paid: a short name from the payment registry (none, mock, plus register_payment_provider names) or a dotted path. The provider starts a payment inside the booking transaction; the outcome arrives as reservations.payment.completed (or the payment module's payment.completed), the only path that marks a reservation paid."
     },
     {
       "name": "AMOUNT_BASE_CONVERTER",
@@ -66,9 +66,14 @@
       "summary": "Every lifecycle move, with the actor (customer, provider, staff, system) and an optional reason."
     },
     {
+      "name": "reservations.payment.completed",
+      "kind": "comm_event",
+      "summary": "Emitted by the PAYMENT providers registered here (the mock with simulated true); user_id is null for a guest. Consumed by this module like payment.completed."
+    },
+    {
       "name": "payment.completed",
       "kind": "comm_event",
-      "summary": "Consumed: reference_type 'reservation' marks the reservation paid when amount and currency match, and sends it to needs_review when they do not."
+      "summary": "Consumed, never emitted (the payment module owns it): reference_type 'reservation' marks the reservation paid when amount and currency match, and sends it to needs_review when they do not."
     }
   ],
   "axes": {
@@ -95,7 +100,7 @@
     "PAYMENT": {
       "business_label": "How bookings are paid",
       "summary": "none (default): priced reservations stay unpaid (paid on site). mock: every priced reservation is marked paid at once with no money moving, for prototypes only. A real payment provider registers its own name. Values: none, mock.",
-      "behavior": "none: payment_status stays unpaid; mock: payment.completed is emitted in the booking transaction and the consumer marks the reservation paid (system check E002 outside the prototype posture stage)."
+      "behavior": "none: payment_status stays unpaid; mock: reservations.payment.completed (simulated) is emitted in the booking transaction and the consumer marks the reservation paid (system check E002 outside the prototype posture stage)."
     }
   },
   "surface_roots": [
@@ -133,7 +138,11 @@
     },
     "register_payment_provider": {
       "kind": "factory",
-      "intent": "Register a payment provider under a short name PAYMENT (and the environment) may then choose. The provider starts a payment in the booking transaction; the outcome still arrives as payment.completed."
+      "intent": "Register a payment provider under a short name PAYMENT (and the environment) may then choose. The provider starts a payment in the booking transaction; the outcome arrives as reservations.payment.completed (or the payment module's payment.completed)."
+    },
+    "payment_completed_payload": {
+      "kind": "factory",
+      "intent": "Build the reservations.payment.completed payload a PAYMENT provider emits when a reservation is paid in full (user_id null for a guest, simulated for test money). Reach for it in a provider instead of emitting the payment module's payment.completed."
     },
     "reset_payment_providers": {
       "kind": "factory",

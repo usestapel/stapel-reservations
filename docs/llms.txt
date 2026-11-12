@@ -1,8 +1,8 @@
 # stapel-reservations 0.1.0
 
-Schedules, free slots and reservations over opaque bookables. A host registers what can be booked (bookable_type -> a keyed-batch resolver Function answering title, price, currency, availability and the provider's seller_id — the listings.purchasables contract, so a service listing is bookable with no change to listings). Each bookable has a schedule of weekly rules in a named time zone, dated exceptions, duration, capacity, lead time, horizon and a cancellation window; until its provider saves one it offers DEFAULT_SCHEDULE. Free slots are computed on read with zero comm calls. A booking is idempotent on a client key and re-counts the slot under a lock on the schedule row, so two customers racing for the last seat end as one reservation and one slot_full. Reservations follow a table FSM (auto- or manual confirmation, customer cancel inside the window, provider confirm/cancel/no-show, completion by beat); payment is a provider seam (none, mock) whose outcome arrives as the payment.completed fact.
+Schedules, free slots and reservations over opaque bookables. A host registers what can be booked (bookable_type -> a keyed-batch resolver Function answering title, price, currency, availability and the provider's seller_id — the listings.purchasables contract, so a service listing is bookable with no change to listings). Each bookable has a schedule of weekly rules in a named time zone, dated exceptions, duration, capacity, lead time, horizon and a cancellation window; until its provider saves one it offers DEFAULT_SCHEDULE. Free slots are computed on read with zero comm calls. A booking is idempotent on a client key and re-counts the slot under a lock on the schedule row, so two customers racing for the last seat end as one reservation and one slot_full. Reservations follow a table FSM (auto- or manual confirmation, customer cancel inside the window, provider confirm/cancel/no-show, completion by beat); payment is a provider seam (none, mock) whose outcome arrives as the reservations.payment.completed fact (or the payment module's payment.completed).
 
-Contract: axes 5 · surface 12 · extension points 8 · operations 9 · error codes 63 · flows 3.
+Contract: axes 5 · surface 13 · extension points 9 · operations 9 · error codes 63 · flows 3.
 Generated from docs/capabilities.json by `stapel-llms-txt` — do not edit; drift-gated by `make contract-check`.
 
 ## Configuration axes — what a product switches on
@@ -37,10 +37,12 @@ This is the answer to "does Stapel already have something for X?". `instead of` 
 ### factory
 - active_provider — stapel_reservations.payment.active_provider
   The provider this deployment runs (reservations_settings.PAYMENT).
+- payment_completed_payload — stapel_reservations.payment.payment_completed_payload
+  Build the reservations.payment.completed payload a PAYMENT provider emits when a reservation is paid in full (user_id null for a guest, simulated for test money). Reach for it in a provider instead of emitting the payment module's payment.completed.
 - register_bookable_type — stapel_reservations.registry.register_bookable_type
   Declare a bookable type and its resolver Function from an AppConfig.ready() (or a test). The registry ships empty; this and STAPEL_RESERVATIONS['BOOKABLE_TYPES'] are the only two ways in, and both replace hand-building a booking model for a custom resource. entry=None removes a type a lower layer provided.
 - register_payment_provider — stapel_reservations.payment.register_payment_provider
-  Register a payment provider under a short name PAYMENT (and the environment) may then choose. The provider starts a payment in the booking transaction; the outcome still arrives as payment.completed.
+  Register a payment provider under a short name PAYMENT (and the environment) may then choose. The provider starts a payment in the booking transaction; the outcome arrives as reservations.payment.completed (or the payment module's payment.completed).
 - reset_bookable_types — stapel_reservations.registry.reset_bookable_types
   Drop runtime registrations, leaving settings untouched — a test lever. Product code calling it is undoing a registration that belongs in settings.
 - reset_payment_providers — stapel_reservations.payment.reset_payment_providers
@@ -56,11 +58,13 @@ This is the answer to "does Stapel already have something for X?". `instead of` 
 - DEFAULT_SCHEDULE [setting]
   The schedule every bookable offers until its provider saves one (time zone, duration, step, capacity, lead time, horizon, cancellation window, weekly rules; the PUT schedule/ body shape). Validated at boot (check E005).
 - PAYMENT [strategy]
-  How a priced reservation is paid: a short name from the payment registry (none, mock, plus register_payment_provider names) or a dotted path. The provider starts a payment inside the booking transaction; the outcome always arrives as payment.completed, which is the only path that marks a reservation paid.
+  How a priced reservation is paid: a short name from the payment registry (none, mock, plus register_payment_provider names) or a dotted path. The provider starts a payment inside the booking transaction; the outcome arrives as reservations.payment.completed (or the payment module's payment.completed), the only path that marks a reservation paid.
 - STAPEL_RESERVATIONS_RESERVATION_PRESENTER / STAPEL_RESERVATIONS_SCHEDULE_PRESENTER / STAPEL_RESERVATIONS_SLOTS_PRESENTER [presenter]
   Swap keys (STAPEL_SWAP) for the reservation, schedule and slots response presenters, so a host changes what the API shows without forking a view.
 - payment.completed [comm_event]
-  Consumed: reference_type 'reservation' marks the reservation paid when amount and currency match, and sends it to needs_review when they do not.
+  Consumed, never emitted (the payment module owns it): reference_type 'reservation' marks the reservation paid when amount and currency match, and sends it to needs_review when they do not.
+- reservations.payment.completed [comm_event]
+  Emitted by the PAYMENT providers registered here (the mock with simulated true); user_id is null for a guest. Consumed by this module like payment.completed.
 - reservations.reservation.booked [comm_event]
   A slot was booked: reservation, customer, provider, bookable, start/end, amount, status — never contact fields — so a calendar can mirror it and a provider can be told.
 - reservations.reservation.status_changed [comm_event]

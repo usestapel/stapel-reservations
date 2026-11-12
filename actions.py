@@ -5,28 +5,29 @@ Handlers are idempotent: delivery is at-least-once.
 - ``user.merged`` (stapel-auth) — a guest was folded into an account on
   sign-in: its reservations (as customer and as provider) and its schedules
   follow it.
-- ``payment.completed`` (a payment provider; billing ask B1, or the mock) —
-  only ``reference_type == "reservation"`` is ours.
+- ``reservations.payment.completed`` (this module's fact, emitted by the
+  ``PAYMENT`` providers registered here) and ``payment.completed`` (the
+  payment module's fact; billing ask B1) — one consumer, and only
+  ``reference_type == "reservation"`` is ours.
 - ``user.deleted`` / ``gdpr.erasure.requested`` are answered by
   ``register_gdpr_owner`` (``apps.py``), not here.
+
+A subscriber here never passes ``schema=`` for a fact another module owns:
+the owner's ``schemas/emits/`` file is the contract. The files in
+``schemas/consumes/`` document what is read; the handlers read tolerantly
+(``tests/test_fact_schemas.py``).
 """
-import json
 import logging
-from pathlib import Path
 
 from django.db import transaction
 from stapel_core.comm import on_action
 
+from .services.events import EVENT_FOREIGN_PAYMENT_COMPLETED, EVENT_PAYMENT_COMPLETED
+
 logger = logging.getLogger(__name__)
 
-_CONSUMES = Path(__file__).resolve().parent / "schemas" / "consumes"
 
-
-def _schema(name: str) -> dict:
-    return json.loads((_CONSUMES / f"{name}.json").read_text(encoding="utf-8"))
-
-
-@on_action("user.merged", schema=_schema("user.merged"))
+@on_action("user.merged")
 def handle_user_merged(event):
     """Re-parent the guest's reservations and schedules to the surviving account."""
     from .services.reservations import merge_users
@@ -45,11 +46,12 @@ def handle_user_merged(event):
         logger.info("user.merged %s -> %s: %s", from_user_id, into_user_id, moved)
 
 
-@on_action("payment.completed", schema=_schema("payment.completed"))
+@on_action(EVENT_PAYMENT_COMPLETED)
+@on_action(EVENT_FOREIGN_PAYMENT_COMPLETED)
 def handle_payment_completed(event):
     """Mark a reservation paid, or send it to review when the amount disagrees."""
     from .services.reservations import apply_payment
 
     outcome = apply_payment(event.payload or {})
     if outcome not in ("ignored", "duplicate"):
-        logger.info("payment.completed %s: %s", event.event_id, outcome)
+        logger.info("%s %s: %s", event.event_type, event.event_id, outcome)

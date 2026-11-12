@@ -58,8 +58,8 @@ DEFAULTS = {
     # Reminder this many minutes before the start; 0 disables reminders.
     "REMINDER_MINUTES_BEFORE": 1440,
     # Axis: how a reservation gets paid. "none": it stays unpaid. "mock": a
-    # fake payment.completed is emitted in the booking transaction (prototype
-    # stage only, check E002/W002).
+    # fake reservations.payment.completed (simulated) is emitted in the booking
+    # transaction (prototype stage only, check E002/W002).
     "PAYMENT": "none",
     # Reporting currency and the converter
     # ((amount: Decimal, currency: str, base: str) -> Decimal | None).

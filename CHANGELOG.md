@@ -4,18 +4,51 @@ All notable changes to stapel-reservations are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0 semver: **minor = breaking**, patch = compatible.
 
-## [Unreleased]
+## [Unreleased] — proposed 0.2.0
 
 ### Added
 - `DEFAULT_SCHEDULE.capacity` is a capabilities axis ("Places per slot",
   group `reservations.schedule`), so a requirement such as "twelve people per
   class" resolves to a setting: `{"DEFAULT_SCHEDULE": {"capacity": 12}}`,
   merged over the built-in schedule.
+- Fact **`reservations.payment.completed`** `{reference_type: "reservation",
+  reference_key, amount, currency, provider_ref, user_id | null, simulated}`
+  (`schemas/emits/`): what the `PAYMENT` providers registered in reservations
+  emit; the payment consumer reads it and billing's `payment.completed` alike.
+  `payment.payment_completed_payload()` builds it.
 
 ### Changed
 - The `listing` resolver named in examples, the E001 hint and the listings
   requirement is `listings.bookables` (stapel-listings 0.29), which also
   answers unpriced listings; the contract is unchanged.
+
+### Fixed
+- **`PAYMENT="mock"` next to stapel-billing refused every priced booking**
+  (`payment.completed violates schema: 'user_id' is a required property`).
+  `payment.completed` is billing's fact with billing's shape; the mock
+  emitted it with reservations' shape. The mock now emits
+  `reservations.payment.completed` (`simulated: true`, `user_id` null for a
+  guest) and reservations never emits `payment.completed`.
+- **Reservations' consumer schemas replaced their owners' emit schemas.**
+  `on_action(..., schema=)` for `payment.completed` and `user.merged` wrote
+  reservations' copy into the one per-name registry the emitter is
+  validated against (stapel-core < 0.96); with core's autoload running
+  first, billing's own `payment.completed` was refused (`'reference_type' is
+  a required property`) and stapel-auth's `user.merged` was checked against
+  reservations' looser copy. Consumers now subscribe without a schema and
+  read tolerantly; `tests/test_fact_schemas.py` fails when a consumed
+  fact's schema reaches the registry or when reservations emits a fact it
+  does not declare or that does not match its file;
+  `tests/test_billing_seam.py` walks the mock under the released billing's
+  schema.
+
+### Deprecated
+- A host `PAYMENT` provider emitting `payment.completed` for a reservation:
+  emit `reservations.payment.completed`
+  (`stapel_reservations.payment.payment_completed_payload`). The consumer
+  still reads `payment.completed` with `reference_type == "reservation"`
+  (billing ask B1), but next to billing that name carries billing's schema
+  and such an emit is refused.
 
 ## [0.1.0]
 

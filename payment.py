@@ -1,16 +1,23 @@
 """Payment providers — how a reservation gets paid (``STAPEL_RESERVATIONS["PAYMENT"]``).
 
 Reservations does not take payments. It asks a provider to start one inside
-the booking transaction and learns the outcome from the ``payment.completed``
-Action (``reference_type == "reservation"``), whoever emits it — the consumer
-in ``actions.py`` is the only place ``payment_status`` becomes ``paid``.
+the booking transaction and learns the outcome from a payment fact — the
+consumer in ``actions.py`` is the only place ``payment_status`` becomes
+``paid``:
+
+- ``reservations.payment.completed`` — this module's own fact (schema in
+  ``schemas/emits/``). Providers registered here emit it.
+- ``payment.completed`` with ``reference_type == "reservation"`` — the fact a
+  payment module owns (stapel-billing). Reservations only reads it and never
+  emits it: the owner's schema is the contract.
 
 Built-ins:
 
 - ``none`` — nothing is started; the reservation stays ``unpaid``.
-- ``mock`` — emits ``payment.completed`` for the full amount in the booking
-  transaction. Allowed in the ``prototype`` posture stage only (check
-  E002/W002); never a ``USE_MOCK_*`` switch.
+- ``mock`` — emits ``reservations.payment.completed`` (``simulated: true``)
+  for the full amount in the booking transaction. Allowed in the
+  ``prototype`` posture stage only (check E002/W002); never a ``USE_MOCK_*``
+  switch.
 
 A free reservation (``amount`` NULL) is never sent to a provider.
 
@@ -46,23 +53,38 @@ class NoPayment(PaymentProvider):
         return None
 
 
+def payment_completed_payload(reservation, *, provider_ref: str, simulated: bool = False) -> dict:
+    """The ``reservations.payment.completed`` payload for *reservation* paid in full.
+
+    ``user_id`` is the customer, null for a guest account.
+    """
+    from .money import to_wire
+    from .services.events import fact_user_id
+
+    return {
+        "reference_type": "reservation",
+        "reference_key": str(reservation.pk),
+        "amount": to_wire(reservation.amount),
+        "currency": reservation.currency,
+        "provider_ref": provider_ref,
+        "user_id": fact_user_id(reservation.customer_id),
+        "simulated": simulated,
+    }
+
+
 class MockPayment(PaymentProvider):
     """Pays every reservation in full, at once, through the real consumer path."""
 
     name = "mock"
 
     def start(self, reservation, emit) -> str | None:
-        from .money import to_wire
+        from .services.events import EVENT_PAYMENT_COMPLETED
 
         emit(
-            "payment.completed",
-            {
-                "reference_type": "reservation",
-                "reference_key": str(reservation.pk),
-                "amount": to_wire(reservation.amount),
-                "currency": reservation.currency,
-                "provider_ref": f"mock-{reservation.number}",
-            },
+            EVENT_PAYMENT_COMPLETED,
+            payment_completed_payload(
+                reservation, provider_ref=f"mock-{reservation.number}", simulated=True
+            ),
             key=str(reservation.pk),
         )
         return None

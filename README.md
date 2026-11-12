@@ -10,7 +10,7 @@
 [![license](https://img.shields.io/github/license/usestapel/stapel-reservations)](https://github.com/usestapel/stapel-reservations/blob/main/LICENSE)
 [![llms.txt](https://img.shields.io/badge/llms.txt-blue)](https://github.com/usestapel/stapel-reservations/blob/main/docs/llms.txt)
 
-> Schedules, free slots and reservations over opaque bookables. A host registers what can be booked (bookable_type -> a keyed-batch resolver Function answering title, price, currency, availability and the provider's seller_id — the listings.purchasables contract, so a service listing is bookable with no change to listings). Each bookable has a schedule of weekly rules in a named time zone, dated exceptions, duration, capacity, lead time, horizon and a cancellation window; until its provider saves one it offers DEFAULT_SCHEDULE. Free slots are computed on read with zero comm calls. A booking is idempotent on a client key and re-counts the slot under a lock on the schedule row, so two customers racing for the last seat end as one reservation and one slot_full. Reservations follow a table FSM (auto- or manual confirmation, customer cancel inside the window, provider confirm/cancel/no-show, completion by beat); payment is a provider seam (none, mock) whose outcome arrives as the payment.completed fact.
+> Schedules, free slots and reservations over opaque bookables. A host registers what can be booked (bookable_type -> a keyed-batch resolver Function answering title, price, currency, availability and the provider's seller_id — the listings.purchasables contract, so a service listing is bookable with no change to listings). Each bookable has a schedule of weekly rules in a named time zone, dated exceptions, duration, capacity, lead time, horizon and a cancellation window; until its provider saves one it offers DEFAULT_SCHEDULE. Free slots are computed on read with zero comm calls. A booking is idempotent on a client key and re-counts the slot under a lock on the schedule row, so two customers racing for the last seat end as one reservation and one slot_full. Reservations follow a table FSM (auto- or manual confirmation, customer cancel inside the window, provider confirm/cancel/no-show, completion by beat); payment is a provider seam (none, mock) whose outcome arrives as the reservations.payment.completed fact (or the payment module's payment.completed).
 
 Part of the [Stapel framework](https://github.com/usestapel) — composable Django apps that deploy as a monolith or as microservices without changing module code.
 
@@ -28,8 +28,8 @@ pip install stapel-reservations
 | Python | `>=3.11` (3.11, 3.12, 3.13, 3.14) |
 | HTTP operations | 9 |
 | Config axes | 5 |
-| Usage surface | 12 |
-| Extension points | 8 |
+| Usage surface | 13 |
+| Extension points | 9 |
 | Error codes | 63 |
 | Documented flows | 3 |
 | Fleet dependencies | [`stapel-auth`](https://github.com/usestapel/stapel-auth) (optional) · [`stapel-core`](https://github.com/usestapel/stapel-core) · [`stapel-currencies`](https://github.com/usestapel/stapel-currencies) (optional) · [`stapel-listings`](https://github.com/usestapel/stapel-listings) (optional) · [`stapel-notifications`](https://github.com/usestapel/stapel-notifications) (optional) |
@@ -114,8 +114,10 @@ register_bookable_type("room", {"resolve": "hotel.bookables"})
   hour after the end, `needs_review` when a payment does not match. The
   customer's history and the provider's agenda are anchor-paginated.
 - **Payment** — a provider seam: `none` (pay on site) or `mock` (prototype
-  posture only). The outcome always arrives as `payment.completed`, the one
-  path that marks a reservation paid.
+  posture only). The outcome arrives as `reservations.payment.completed`
+  (what providers registered here emit; the mock marks it `simulated`) or
+  as the payment module's `payment.completed`, the one path that marks a
+  reservation paid. Reservations never emits `payment.completed`.
 - **GDPR** — erasure deletes the person's schedules and pseudonymizes them
   on reservations; amounts and times stay.
 
