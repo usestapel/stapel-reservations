@@ -2,7 +2,7 @@
 
 Schedules, free slots and reservations over opaque bookables. A host registers what can be booked (bookable_type -> a keyed-batch resolver Function answering title, price, currency, availability and the provider's seller_id — the listings.purchasables contract, so a service listing is bookable with no change to listings). Each bookable has a schedule of weekly rules in a named time zone, dated exceptions, duration, capacity, lead time, horizon and a cancellation window; until its provider saves one it offers DEFAULT_SCHEDULE. Free slots are computed on read with zero comm calls. A booking is idempotent on a client key and re-counts the slot under a lock on the schedule row, so two customers racing for the last seat end as one reservation and one slot_full. Reservations follow a table FSM (auto- or manual confirmation, customer cancel inside the window, provider confirm/cancel/no-show, completion by beat); payment is a provider seam (none, mock) whose outcome arrives as the reservations.payment.completed fact (or the payment module's payment.completed).
 
-Contract: axes 5 · surface 13 · extension points 9 · operations 9 · error codes 63 · flows 3.
+Contract: axes 5 · surface 13 · extension points 9 · operations 9 · error codes 64 · flows 3.
 Generated from docs/capabilities.json by `stapel-llms-txt` — do not edit; drift-gated by `make contract-check`.
 
 ## Configuration axes — what a product switches on
@@ -90,7 +90,7 @@ Paths are relative to `/reservations/api/v1/`.
 - PUT /bookables/{bookable_type}/{bookable_key}/schedule/ — reservations_schedule_update
 - GET /bookables/{bookable_type}/{bookable_key}/slots/ — reservations_slots_list
 
-## Error codes (63) — the StapelError envelope
+## Error codes (64) — the StapelError envelope
 Render `t(code, params)`; branch UX on the remediation. Localized text lives in docs/errors.<lang>.md, not here.
 - error.400.bad_request [400] fix_input
 - error.400.bookable_type_unknown [400] fix_input
@@ -118,6 +118,7 @@ Render `t(code, params)`; branch UX on the remediation. Localized text lives in 
 - error.400.slot_range_invalid [400] fix_input {max_days}
 - error.400.start_in_past [400] fix_input
 - error.400.start_not_on_grid [400] fix_input
+- error.400.too_many_ids [400] fix_input {requested,limit}
 - error.400.validation_error [400] fix_input
 - error.400.verification_failed [400] verify
 - error.400.verification_invalid_factor [400] verify
@@ -149,7 +150,7 @@ Render `t(code, params)`; branch UX on the remediation. Localized text lives in 
 - error.422.unprocessable_entity [422] wait_and_retry
 - error.423.locked [423] wait_and_retry
 - error.423.verification_locked [423] wait_and_retry
-- error.429.rate_limit [429] wait_and_retry {retry_after_minutes}
+- error.429.rate_limit [429] wait_and_retry {retry_after_display,retry_after,retry_after_minutes}
 - error.429.too_many_active_reservations [429] wait_and_retry {max}
 - error.429.too_many_requests [429] wait_and_retry
 - error.500.internal [500] contact_support

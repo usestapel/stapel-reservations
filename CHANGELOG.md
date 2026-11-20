@@ -6,6 +6,11 @@ Pre-1.0 semver: **minor = breaking**, patch = compatible.
 
 ## [Unreleased] — proposed 0.2.0
 
+- **Contract profile 2:** `docs/schema.v2.json` beside `docs/schema.json`, for
+  a native client generator; `tests/test_contract_profile2.py` on stapel-tools
+  0.84.0 `contract_gates`; `make contract-check` in CI. Requires
+  stapel-core 0.99.3 (errors.json and the generic 404 binding).
+
 ### Added
 - `DEFAULT_SCHEDULE.capacity` is a capabilities axis ("Places per slot",
   group `reservations.schedule`), so a requirement such as "twelve people per
