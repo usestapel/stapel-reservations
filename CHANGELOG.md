@@ -4,7 +4,7 @@ All notable changes to stapel-reservations are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0 semver: **minor = breaking**, patch = compatible.
 
-## [Unreleased] — proposed 0.2.0
+## [0.1.0] - 2026-11-28
 
 - **Contract profile 2:** `docs/schema.v2.json` beside `docs/schema.json`, for
   a native client generator; `tests/test_contract_profile2.py` on stapel-tools
@@ -54,8 +54,6 @@ Pre-1.0 semver: **minor = breaking**, patch = compatible.
   still reads `payment.completed` with `reference_type == "reservation"`
   (billing ask B1), but next to billing that name carries billing's schema
   and such an emit is refused.
-
-## [0.1.0]
 
 First release: schedules, slots and reservations over opaque bookables
 (spec slices S1 and S2 in one release).
