@@ -1,8 +1,8 @@
-# stapel-reservations 0.1.0
+# stapel-reservations 0.2.0
 
 Schedules, free slots and reservations over opaque bookables. A host registers what can be booked (bookable_type -> a keyed-batch resolver Function answering title, price, currency, availability and the provider's seller_id — the listings.purchasables contract, so a service listing is bookable with no change to listings). Each bookable has a schedule of weekly rules in a named time zone, dated exceptions, duration, capacity, lead time, horizon and a cancellation window; until its provider saves one it offers DEFAULT_SCHEDULE. Free slots are computed on read with zero comm calls. A booking is idempotent on a client key and re-counts the slot under a lock on the schedule row, so two customers racing for the last seat end as one reservation and one slot_full. Reservations follow a table FSM (auto- or manual confirmation, customer cancel inside the window, provider confirm/cancel/no-show, completion by beat); payment is a provider seam (none, mock) whose outcome arrives as the reservations.payment.completed fact (or the payment module's payment.completed).
 
-Contract: axes 5 · surface 13 · extension points 9 · operations 9 · error codes 64 · flows 3.
+Contract: axes 5 · surface 13 · extension points 9 · operations 9 · error codes 65 · flows 3.
 Generated from docs/capabilities.json by `stapel-llms-txt` — do not edit; drift-gated by `make contract-check`.
 
 ## Configuration axes — what a product switches on
@@ -90,7 +90,7 @@ Paths are relative to `/reservations/api/v1/`.
 - PUT /bookables/{bookable_type}/{bookable_key}/schedule/ — reservations_schedule_update
 - GET /bookables/{bookable_type}/{bookable_key}/slots/ — reservations_slots_list
 
-## Error codes (64) — the StapelError envelope
+## Error codes (65) — the StapelError envelope
 Render `t(code, params)`; branch UX on the remediation. Localized text lives in docs/errors.<lang>.md, not here.
 - error.400.bad_request [400] fix_input
 - error.400.bookable_type_unknown [400] fix_input
@@ -125,6 +125,7 @@ Render `t(code, params)`; branch UX on the remediation. Localized text lives in 
 - error.401.unauthorized [401] reauthenticate
 - error.402.payment_required [402] retry
 - error.403.booking_requires_account [403] reauthenticate
+- error.403.delegation_scope [403] bug
 - error.403.forbidden [403] retry
 - error.403.network_blocked [403] contact_support
 - error.403.provider_requires_account [403] reauthenticate
