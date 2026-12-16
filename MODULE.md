@@ -19,6 +19,14 @@
 - API under `/reservations/api/v1/` (`bookables/{type}/{key}/slots|schedule/`,
   `reservations/`, `provider/`), facts `reservations.reservation.*`,
   Functions `reservations.*`.
+- **Image claim** (since 0.2.0): `Reservation.image` is a `CdnRefField`
+  (stapel-core). It snapshots the resolver's image; when that is a CDN ref
+  (`<kind>/<64 hex>`) the reservation claims it by construction under the
+  frozen key `reservations/reservation/<id>` (a test pins it) for its whole
+  life, whatever its status; deleting the row releases it. A URL snapshot is
+  not a ref and claims nothing. Without a CDN module installed the claim is a
+  no-op. Never write `image` with `QuerySet.update()` / `bulk_update()` (core
+  raises `UntrackedCdnRefWrite`); use `stapel_core.django.cdn.claims.update`.
 
 ## Extension points (fork-free)
 
@@ -118,6 +126,32 @@ confirmed reservations an hour after their end (15 min), idempotency purge
 `RECURRENCE`, `WAITLIST`, `BUFFER_MINUTES`, multi-resource bookings, staff
 accounts beyond `seller_id`, calendar sync (ask K1).
 
+## Upgrading to 0.2.0 (image claim)
+
+0.1.x never claimed the image, so a CDN ref a reservation held was unknown to
+the CDN: once the bookable let go of it, the sweep could reap it and the
+reservation's picture dangled. Migration `0002` re-types the column and runs no
+DDL (`sqlmigrate` is `-- (no-op)` on PostgreSQL; `max_length=500` already holds
+a ref). On a host that runs the CDN:
+
+1. Pause the CDN sweep (`sweep_unclaimed` task / beat entry).
+2. Deploy 0.2.0 (`stapel-core>=0.105.0`, `stapel-cdn>=0.33.0`) and migrate.
+3. `python manage.py cdn_claims_sync --json` re-asserts every claim from the
+   rows (additive, idempotent).
+4. Run it a second time: it must report `added: 0`.
+5. Verify: `python manage.py cdn_sweep_unclaimed --dry-run --as-of +49h --json`
+   lists none of the refs your reservations hold.
+6. Restore the sweep.
+
+## Tests
+
+`tests/test_cdn_claims.py` runs the real CDN sweep a TTL plus an hour ahead
+(`stapel_cdn.testing.sweep_survival`) over a booking, status moves, GDPR
+erasure, the user merge, delete and a replaced image, and pins the claim key.
+The suite installs `stapel_cdn` (test extra, passthrough storage) and
+`pyproject.toml` sets `cdn_claim_proof = "require"`: a whole run with an
+unproven claim model is red. The contract emission stays {reservations + core}.
+
 ## Contract emission
 
 `make contract` emits `docs/{schema,flows,errors,capabilities}.json`,
@@ -132,6 +166,9 @@ regardless of the host's `TIME_ZONE`.
 - **Never call the resolver on a read path** (slots, schedule, lists).
 - **Never count holders outside the schedule-row lock** when writing.
 - **Never store slots.**
+- **Never write `Reservation.image` with `QuerySet.update()` / `bulk_update()`**;
+  the claim sees only `save()`, delete and `bulk_create` (use
+  `stapel_core.django.cdn.claims.update`).
 - **Never emit a fact another module owns, and never pass `schema=` to
   `on_action` for one**: the owner's `schemas/emits/` file is the contract
   (`tests/test_fact_schemas.py`, `tests/test_billing_seam.py`).

@@ -13,7 +13,7 @@ class FakeBookables:
         self.calls: list[list[str]] = []
         self.fail = False
 
-    def put(self, key, price="25.00", currency="USD", available=True, title=None, seller_id=None):
+    def put(self, key, price="25.00", currency="USD", available=True, title=None, seller_id=None, image=None):
         self.items[str(key)] = {
             "title": title or f"Room {key}",
             "price": price,
@@ -21,7 +21,7 @@ class FakeBookables:
             "available": available,
             "max_quantity": None,
             "seller_id": self.seller_id if seller_id is None else seller_id,
-            "image": f"https://cdn.example/{key}.jpg",
+            "image": image or f"https://cdn.example/{key}.jpg",
             "url": f"/rooms/{key}",
         }
         return self.items[str(key)]

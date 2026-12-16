@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from django.db import models
 from stapel_core.access import access
+from stapel_core.django.cdn import CdnClaim, CdnRefField
 
 from . import money
 
@@ -185,7 +186,7 @@ class Reservation(models.Model):
         max_length=TITLE_MAX_LENGTH, blank=True, default="",
         help_text="Snapshot of the resolver title.",
     )
-    image = models.CharField(
+    image = CdnRefField(
         max_length=URL_MAX_LENGTH, blank=True, default="",
         help_text="Snapshot image reference, empty when none.",
     )
@@ -238,6 +239,14 @@ class Reservation(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True, help_text="When the reservation was booked.")
     updated_at = models.DateTimeField(auto_now=True, help_text="Last status or payment change.")
+
+    # Claim key `reservations/reservation/<id>` is frozen (a test pins it). A
+    # reservation keeps what it shows: it claims its snapshot image for its whole
+    # life, cancelled or not; a URL snapshot is not a ref and claims nothing.
+    cdn_claim = CdnClaim(
+        service="reservations", entity_type="reservation",
+        proof="tests/test_cdn_claims.py::test_reservation_image_survives_sweep",
+    )
 
     class Meta:
         app_label = "reservations"

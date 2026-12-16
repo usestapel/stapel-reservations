@@ -24,13 +24,13 @@ pip install stapel-reservations
 
 | Fact | Value |
 |---|---|
-| Version | `0.1.0` |
+| Version | `0.2.0` |
 | Python | `>=3.11` (3.11, 3.12, 3.13, 3.14) |
 | HTTP operations | 9 |
 | Config axes | 5 |
 | Usage surface | 13 |
 | Extension points | 9 |
-| Error codes | 64 |
+| Error codes | 65 |
 | Documented flows | 3 |
 | Fleet dependencies | [`stapel-auth`](https://github.com/usestapel/stapel-auth) (optional) · [`stapel-core`](https://github.com/usestapel/stapel-core) · [`stapel-currencies`](https://github.com/usestapel/stapel-currencies) (optional) · [`stapel-listings`](https://github.com/usestapel/stapel-listings) (optional) · [`stapel-notifications`](https://github.com/usestapel/stapel-notifications) (optional) |
 

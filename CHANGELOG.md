@@ -4,6 +4,37 @@ All notable changes to stapel-reservations are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0 semver: **minor = breaking**, patch = compatible.
 
+## [0.2.0] - 2026-12-16
+
+The reservation's picture is claimed. **Breaking for deployments** (floors,
+backfill); the API is unchanged (`docs/schema.json` has no diff).
+
+- **Fix: a booked reservation's picture dangled when the bookable let go.**
+  `Reservation.image` snapshots the resolver's image; when that is a CDN ref
+  (`<kind>/<64 hex>`) nothing told the CDN the reservation held it, so its
+  collector could reap the media once the source released it. It is now a
+  `CdnRefField` (stapel-core 0.105) and `Reservation.cdn_claim` claims the ref
+  by construction under the frozen key `reservations/reservation/<id>`. The
+  reservation holds it for its whole life, whatever its status (cancelled and
+  completed reservations keep their picture); deleting the row releases it. A
+  URL snapshot is not a ref and claims nothing. No write path used
+  `QuerySet.update` on `image`; a bare update is now refused
+  (`UntrackedCdnRefWrite`).
+- **Migration `0002_cdn_ref_fields`**: one `AlterField`, no DDL (`sqlmigrate`
+  prints `-- (no-op)` on PostgreSQL 16; `max_length=500` already holds a ref,
+  so no column is widened).
+- **Floors**: `stapel-core>=0.105.0,<1.0`; test extra `stapel-cdn>=0.33.0,<1.0`;
+  `cdn_claim_proof = "require"` in the pytest config.
+- **Tests**: `tests/test_cdn_claims.py` proves survival at TTL + 1 h after a
+  booking, through status moves, GDPR erasure and the user merge, release on
+  delete and on a replaced image, the pinned key and the refused bare update.
+- `docs/errors.json` regenerated under stapel-core 0.105.0 (core's
+  `error.403.delegation_scope`).
+- **Upgrade (hosts running the CDN)**: pause the CDN sweep, deploy, run
+  `manage.py cdn_claims_sync --json`, run it again and check `added: 0`, verify
+  `manage.py cdn_sweep_unclaimed --dry-run --as-of +49h --json` lists none of
+  the refs your reservations hold, restore the sweep. Details in MODULE.md.
+
 ## [0.1.0] - 2026-11-28
 
 - **Contract profile 2:** `docs/schema.v2.json` beside `docs/schema.json`, for
